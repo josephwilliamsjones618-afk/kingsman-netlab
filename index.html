@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KINGSMAN IT ACADEMY | NetLab Simulator</title>
+    <style>
+        :root {
+            --bg-dark: #0a0f1d;
+            --panel-bg: #111827;
+            --accent-blue: #0044ff;
+            --accent-gold: #d4af37;
+            --text-light: #e5e7eb;
+            --text-muted: #9ca3af;
+            --terminal-bg: #050811;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Header */
+        header { background: var(--panel-bg); border-bottom: 2px solid var(--accent-gold); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-weight: bold; font-size: 1.2rem; color: var(--accent-gold); letter-spacing: 1px; }
+        .logo span { color: #ffffff; }
+        .badge { background: rgba(212, 175, 55, 0.15); border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 4px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+
+        /* Toolbar */
+        .toolbar { background: #1f2937; padding: 8px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .btn { background: #374151; color: #fff; border: 1px solid #4b5563; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; }
+        .btn:hover { background: #4b5563; border-color: var(--accent-gold); }
+        .btn-gold { background: var(--accent-gold); color: #000; font-weight: bold; border: none; }
+        .btn-gold:hover { background: #f59e0b; }
+        .btn-danger { background: #991b1b; border: none; }
+        .btn-danger:hover { background: #dc2626; }
+
+        /* Main Workspace */
+        .workspace { display: flex; flex: 1; height: calc(100vh - 110px); }
+        
+        /* Canvas Panel */
+        .canvas-container { flex: 6; position: relative; background-image: radial-gradient(#1f2937 1px, transparent 1px); background-size: 20px 20px; background-color: #0d1322; overflow: hidden; }
+        #networkCanvas { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+
+        /* Terminal Panel */
+        .terminal-container { flex: 4; background: var(--terminal-bg); border-left: 2px solid #1f2937; display: flex; flex-direction: column; }
+        .terminal-header { background: #111827; padding: 8px 15px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid #1f2937; display: flex; justify-content: space-between; }
+        .terminal-body { flex: 1; padding: 15px; font-family: 'Courier New', Courier, monospace; font-size: 0.9rem; overflow-y: auto; color: #4ade80; }
+        .terminal-line { margin-bottom: 6px; line-height: 1.4; white-space: pre-wrap; }
+        .terminal-input-line { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+        .prompt { color: var(--accent-gold); font-weight: bold; }
+        .terminal-input { background: transparent; border: none; color: #fff; font-family: inherit; font-size: inherit; flex: 1; outline: none; }
+
+        /* Nodes */
+        .node { position: absolute; width: 70px; height: 70px; background: var(--panel-bg); border: 2px solid #4b5563; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: move; user-select: none; box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: border-color 0.2s; }
+        .node.selected { border-color: var(--accent-gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.5); }
+        .node-icon { font-size: 1.5rem; }
+        .node-label { font-size: 0.7rem; margin-top: 4px; color: var(--text-light); text-align: center; font-weight: 600; width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .node-ip { font-size: 0.65rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">KINGSMAN <span>IT ACADEMY</span></div>
+        <div class="badge">J.A.M.I.(E.) CODE VERIFIED</div>
+    </header>
+
+    <div class="toolbar">
+        <button class="btn" onclick="addDevice('pc')">💻 Add PC</button>
+        <button class="btn" onclick="addDevice('switch')">🔀 Add Switch</button>
+        <button class="btn" onclick="addDevice('router')">🌐 Add Router</button>
+        <button class="btn" onclick="toggleConnectMode()" id="connectBtn">🔌 Connect Cable</button>
+        <button class="btn btn-gold" onclick="loadLab(1)">📘 Load Lab 01 (Basic Ping)</button>
+        <button class="btn btn-danger" onclick="clearCanvas()">🗑️ Clear Topology</button>
+    </div>
+
+    <div class="workspace">
+        <div class="canvas-container" id="canvasContainer">
+            <canvas id="networkCanvas"></canvas>
+        </div>
+        
+        <div class="terminal-container">
+            <div class="terminal-header">
+                <span>CONSOL_CLI v1.0 [CompTIA Network+ Lab Environment]</span>
+                <span id="activeNodeDisplay">Active Device: None</span>
+            </div>
+            <div class="terminal-body" id="terminalBody">
+                <div class="terminal-line">Welcome to KINGSMAN IT ACADEMY NetLab Simulator.</div>
+                <div class="terminal-line">Type 'help' to view available CompTIA lab commands.</div>
+                <div class="terminal-line">----------------------------------------------------</div>
+            </div>
+            <div class="terminal-input-line" style="padding: 10px 15px; background: #0b0f19;">
+                <span class="prompt" id="promptText">student@netlab:~$</span>
+                <input type="text" class="terminal-input" id="cliInput" autofocus onkeydown="handleCli(event)">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('networkCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+        
+        let devices = [];
+        let connections = [];
+        let selectedNode = null;
+        let connectMode = false;
+        let connectStartNode = null;
+        let draggedNode = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        function resizeCanvas() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            drawConnections();
+        }
+        window.addEventListener('resize', resizeCanvas);
+        setTimeout(resizeCanvas, 100);
+
+        function addDevice(type, name = null, ip = null, x = 100, y = 100) {
+            const id = 'dev_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+            const devName = name || (type.toUpperCase() + '-' + (devices.filter(d => d.type === type).length + 1));
+            const devIp = ip || (type === 'pc' ? `192.168.1.${10 + devices.length}` : (type === 'router' ? '192.168.1.1' : 'N/A'));
+
+            const dev = { id, type, name: devName, ip, x, y };
+            devices.push(dev);
+
+            const elem = document.createElement('div');
+            elem.className = 'node';
+            elem.id = id;
+            elem.style.left = x + 'px';
+            elem.style.top = y + 'px';
+
+            const icons = { pc: '💻', switch: '🔀', router: '🌐' };
+            elem.innerHTML = `
+                <div class="node-icon">${icons[type]}</div>
+                <div class="node-label">${devName}</div>
+                <div class="node-ip">${devIp}</div>
+            `;
+
+            elem.addEventListener('mousedown', (e) => startDrag(e, dev));
+            elem.addEventListener('click', (e) => selectDevice(e, dev));
+            container.appendChild(elem);
+
+            if (!selectedNode) selectDevice(null, dev);
+            drawConnections();
+            return dev;
+        }
+
+        function selectDevice(e, dev) {
+            if (e) e.stopPropagation();
+            if (connectMode) {
+                handleConnect(dev);
+                return;
+            }
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('selected'));
+            selectedNode = dev;
+            document.getElementById(dev.id).classList.add('selected');
+            document.getElementById('activeNodeDisplay').innerText = `Active Device: ${dev.name} (${dev.ip})`;
+            document.getElementById('promptText').innerText = `${dev.name.toLowerCase()}@netlab:~$`;
+        }
+
+        function toggleConnectMode() {
+            connectMode = !connectMode;
+            connectStartNode = null;
+            const btn = document.getElementById('connectBtn');
+            btn.style.background = connectMode ? '#d4af37' : '#374151';
+            btn.style.color = connectMode ? '#000' : '#fff';
+            printTerminal(connectMode ? "Cable mode ACTIVE: Click first device, then second device." : "Cable mode CANCELED.");
+        }
+
+        function handleConnect(dev) {
+            if (!connectStartNode) {
+                connectStartNode = dev;
+                printTerminal(`Selected ${dev.name} as cable start. Click target device...`);
+            } else if (connectStartNode.id !== dev.id) {
+                connections.push({ from: connectStartNode.id, to: dev.id });
+                printTerminal(`Cable connected between ${connectStartNode.name} and ${dev.name}.`, 'success');
+                connectStartNode = null;
+                toggleConnectMode();
+                drawConnections();
+            }
+        }
+
+        function startDrag(e, dev) {
+            draggedNode = dev;
+            dragOffset.x = e.clientX - dev.x;
+            dragOffset.y = e.clientY - dev.y;
+            document.addEventListener('mousemove', onDrag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        function onDrag(e) {
+            if (!draggedNode) return;
+            draggedNode.x = e.clientX - dragOffset.x;
+            draggedNode.y = e.clientY - dragOffset.y;
+            const elem = document.getElementById(draggedNode.id);
+            elem.style.left = draggedNode.x + 'px';
+            elem.style.top = draggedNode.y + 'px';
+            drawConnections();
+        }
+
+        function stopDrag() {
+            draggedNode = null;
+            document.removeEventListener('mousemove', onDrag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        function drawConnections() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#4b5563';
+            ctx.lineWidth = 2;
+
+            connections.forEach(conn => {
+                const d1 = devices.find(d => d.id === conn.from);
+                const d2 = devices.find(d => d.id === conn.to);
+                if (d1 && d2) {
+                    ctx.beginPath();
+                    ctx.moveTo(d1.x + 35, d1.y + 35);
+                    ctx.lineTo(d2.x + 35, d2.y + 35);
+                    ctx.stroke();
+                }
+            });
+        }
+
+        function clearCanvas() {
+            devices = [];
+            connections = [];
+            selectedNode = null;
+            document.querySelectorAll('.node').forEach(n => n.remove());
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('activeNodeDisplay').innerText = "Active Device: None";
+            printTerminal("Canvas cleared.");
+        }
+
+        function printTerminal(text, type = 'normal') {
+            const body = document.getElementById('terminalBody');
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            if (type === 'success') line.style.color = '#4ade80';
+            if (type === 'error') line.style.color = '#ef4444';
+            if (type === 'gold') line.style.color = '#d4af37';
+            line.innerText = text;
+            body.appendChild(line);
+            body.scrollTop = body.scrollHeight;
+        }
+
+        function handleCli(e) {
+            if (e.key === 'Enter') {
+                const input = e.target.value.trim();
+                e.target.value = '';
+                if (!input) return;
+
+                const activeName = selectedNode ? selectedNode.name.toLowerCase() : 'student';
+                printTerminal(`${activeName}@netlab:~$ ${input}`, 'gold');
+
+                const parts = input.split(' ');
+                const cmd = parts[0].toLowerCase();
+
+                if (cmd === 'help') {
+                    printTerminal("CompTIA Lab CLI Commands:");
+                    printTerminal("  ping <ip>            - Test ICMP reachability to target IP");
+                    printTerminal("  ifconfig / ipconfig  - View active network interface settings");
+                    printTerminal("  netstat              - View active network socket connections");
+                    printTerminal("  clear                - Clear terminal screen");
+                    printTerminal("  lab <1>              - Load structured CompTIA Network+ lab scenario");
+                } else if (cmd === 'clear') {
+                    document.getElementById('terminalBody').innerHTML = '';
+                } else if (cmd === 'ifconfig' || cmd === 'ipconfig') {
+                    if (!selectedNode) {
+                        printTerminal("Error: No active device selected.", "error");
+                    } else {
+                        printTerminal(`Link encap:Ethernet  HWaddr 52:54:00:12:34:56`);
+                        printTerminal(`inet addr:${selectedNode.ip}  Bcast:192.168.1.255  Mask:255.255.255.0`);
+                        printTerminal(`UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1`);
+                    }
+                } else if (cmd === 'ping') {
+                    const targetIp = parts[1];
+                    if (!targetIp) {
+                        printTerminal("Usage: ping <target_ip>", "error");
+                    } else if (!selectedNode) {
+                        printTerminal("Error: Select a source device on the topology canvas first.", "error");
+                    } else {
+                        printTerminal(`PING ${targetIp} (${targetIp}) 56(84) bytes of data.`);
+                        const targetDev = devices.find(d => d.ip === targetIp);
+                        if (targetDev) {
+                            setTimeout(() => printTerminal(`64 bytes from ${targetIp}: icmp_seq=1 ttl=64 time=0.412 ms`, 'success'), 300);
+                            setTimeout(() => printTerminal(`64 bytes from ${targetIp}: icmp_seq=2 ttl=64 time=0.388 ms`, 'success'), 600);
+                            setTimeout(() => printTerminal(`--- ${targetIp} ping statistics ---`), 900);
+                            setTimeout(() => printTerminal(`2 packets transmitted, 2 received, 0% packet loss`), 920);
+                        } else {
+                            setTimeout(() => printTerminal(`From ${selectedNode.ip} icmp_seq=1 Destination Host Unreachable`, 'error'), 500);
+                            setTimeout(() => printTerminal(`From ${selectedNode.ip} icmp_seq=2 Destination Host Unreachable`, 'error'), 1000);
+                        }
+                    }
+                } else if (cmd === 'netstat') {
+                    printTerminal("Active Internet connections (w/o servers)");
+                    printTerminal("Proto Recv-Q Send-Q Local Address           Foreign Address         State");
+                    printTerminal("tcp        0      0 192.168.1.10:44302      192.168.1.1:80          ESTABLISHED");
+                } else if (cmd === 'lab') {
+                    loadLab(parseInt(parts[1]) || 1);
+                } else {
+                    printTerminal(`Command '${cmd}' not recognized. Type 'help' for lab guidance.`, "error");
+                }
+            }
+        }
+
+        function loadLab(num) {
+            clearCanvas();
+            if (num === 1) {
+                printTerminal("Loading CompTIA Lab 01: Local Area Network & ICMP Ping Verification...", "gold");
+                const pc1 = addDevice('pc', 'PC-01', '192.168.1.10', 100, 150);
+                const sw = addDevice('switch', 'SW-MAIN', 'N/A', 300, 150);
+                const pc2 = addDevice('pc', 'PC-02', '192.168.1.20', 500, 150);
+                connections.push({ from: pc1.id, to: sw.id });
+                connections.push({ from: pc2.id, to: sw.id });
+                drawConnections();
+                selectDevice(null, pc1);
+                printTerminal("Lab 01 Loaded: PC-01 (192.168.1.10) wired to SW-MAIN and PC-02 (192.168.1.20).", "success");
+                printTerminal("TASK: Type 'ping 192.168.1.20' to test end-to-end connectivity.");
+            }
+        }
+    </script>
+</body>
+</html>
