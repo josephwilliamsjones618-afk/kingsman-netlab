@@ -28,10 +28,10 @@
 
         /* Toolbar */
         .toolbar { background: #1f2937; padding: 8px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-        .btn { background: #374151; color: #fff; border: 1px solid #4b5563; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; }
+        .btn { background: #374151; color: #fff; border: 1px solid #4b5563; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
         .btn:hover { background: #4b5563; border-color: var(--accent-gold); }
         .btn-gold { background: var(--accent-gold); color: #000; font-weight: bold; border: none; }
-        .btn-gold:hover { background: #f59e0b; }
+        .btn-gold:hover { background: #f59e0b; color: #000; }
         .btn-danger { background: #991b1b; border: none; }
         .btn-danger:hover { background: #dc2626; }
 
@@ -72,6 +72,7 @@
         <button class="btn" onclick="addDevice('router')">🌐 Add Router</button>
         <button class="btn" onclick="toggleConnectMode()" id="connectBtn">🔌 Connect Cable</button>
         <button class="btn btn-gold" onclick="loadLab(1)">📘 Load Lab 01 (Basic Ping)</button>
+        <a href="kingsman-ios-engine.html" class="btn btn-gold">🖧 Router CLI (Lab 02)</a>
         <button class="btn btn-danger" onclick="clearCanvas()">🗑️ Clear Topology</button>
     </div>
 
@@ -123,7 +124,7 @@
             const devName = name || (type.toUpperCase() + '-' + (devices.filter(d => d.type === type).length + 1));
             const devIp = ip || (type === 'pc' ? `192.168.1.${10 + devices.length}` : (type === 'router' ? '192.168.1.1' : 'N/A'));
 
-            const dev = { id, type, name: devName, ip, x, y };
+            const dev = { id, type, name: devName, ip: devIp, x, y };
             devices.push(dev);
 
             const elem = document.createElement('div');
